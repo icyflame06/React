@@ -1,36 +1,43 @@
 import React, { useState } from 'react';
-import { Button } from "antd";
-import {PlusOutlined, DeleteOutlined, BgColorsOutlined} from "@ant-design/icons"
-let nextId = 0; // Simple counter for unique IDs
+import { Card, List, Input, Button, Checkbox, Space, message, Row, Col } from 'antd';
+import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 
-function App() {
-  // State for the array of tasks (objects)
+// Simple counter for unique IDs
+let nextId = 0;
+
+// Type definition for a Task object
+// We don't need actual TypeScript, but it helps visualize the data structure
+// { id: number, text: string, completed: boolean }
+
+function AntdTodoApp() {
+  // State for the list of tasks
   const [todos, setTodos] = useState([]);
   // State for the current input value
   const [inputValue, setInputValue] = useState('');
 
-  // 1. CREATE (Add a new task)
-  const handleCreateTodo = (e) => {
-    e.preventDefault();
-    if (inputValue.trim() === '') return;
+  // CREATE: Adds a new task
+  const handleAddTask = () => {
+    const trimmedValue = inputValue.trim();
+    if (trimmedValue === '') {
+      message.warning('Task description cannot be empty!');
+      return;
+    }
 
     const newTodo = {
       id: nextId++,
-      text: inputValue.trim(),
+      text: trimmedValue,
       completed: false,
     };
 
     setTodos([...todos, newTodo]);
     setInputValue('');
+    message.success(`Task "${trimmedValue}" added!`);
   };
 
-  // 2. READ (Tasks are rendered/read from the 'todos' state below)
-  
-  // 3. UPDATE (Toggle task completion status)
-  const handleUpdateTodo = (id) => {
+  // UPDATE: Toggles the completed status of a task
+  const handleToggleComplete = (id) => {
     setTodos(
       todos.map((todo) => {
-        // Find the task by ID and toggle its 'completed' status
         if (todo.id === id) {
           return { ...todo, completed: !todo.completed };
         }
@@ -39,72 +46,92 @@ function App() {
     );
   };
 
-  // 4. DELETE (Remove a task)
-  const handleDeleteTodo = (id) => {
-    // Filter out the task with the matching ID
+  // DELETE: Removes a task from the list
+  const handleDeleteTask = (id, text) => {
     const newTodos = todos.filter((todo) => todo.id !== id);
     setTodos(newTodos);
+    message.info(`Task "${text}" deleted.`);
   };
 
-  return (
-    <div className="todo-list-crud">
-      <h2>CRUD To-Do List</h2>
+  // Helper for 'Enter' key press on the input
+  const handlePressEnter = (e) => {
+    if (e.key === 'Enter') {
+      handleAddTask();
+    }
+  };
 
-      {/* CREATE - Input Form */}
-      <form onSubmit={handleCreateTodo}>
-        <input
-          type="text"
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          placeholder="New task"
+  // READ: Render the list using Ant Design's List component
+  const renderItem = (todo) => (
+    <List.Item
+      actions={[
+        // Delete Button
+        <Button 
+          type="primary" 
+          danger 
+          icon={<DeleteOutlined />} 
+          size="small"
+          onClick={() => handleDeleteTask(todo.id, todo.text)}
+        >
+          Delete
+        </Button>,
+      ]}
+      style={{
+        padding: '12px 0',
+        borderBottom: '1px solid #f0f0f0',
+        // Text style for completed tasks
+        textDecoration: todo.completed ? 'line-through' : 'none',
+        color: todo.completed ? '#999' : 'inherit',
+      }}
+    >
+      <Space>
+        {/* Checkbox for Update (Toggle Complete) */}
+        <Checkbox 
+          checked={todo.completed} 
+          onChange={() => handleToggleComplete(todo.id)} 
         />
-        <Button
-         type="primary" 
-         size='small'
-         icon={<PlusOutlined />}
-         >
-          </Button>
-      </form>
+        {todo.text}
+      </Space>
+    </List.Item>
+  );
 
-      <hr />
-
-      {/* READ & UPDATE/DELETE - Task List */}
-      <ul>
-        {todos.map((todo) => (
-          <li
-            key={todo.id}
-            // Apply a style for completed tasks
-            style={{ 
-              textDecoration: todo.completed ? 'line-through' : 'none',
-              marginBottom: '10px'
-            }}
-          >
-            {/* UPDATE - Click to toggle completion */}
-            <input
-              type="checkbox"
-              checked={todo.completed}
-              onChange={() => handleUpdateTodo(todo.id)}
+  return (
+    <Row justify="center" style={{ padding: '40px' }}>
+      <Col xs={24} sm={20} md={12} lg={8}>
+        <Card 
+          title="" 
+          bordered={false}
+          headStyle={{ textAlign: 'center' }}
+        >
+          {/* CREATE: Input and Button */}
+          <Space.Compact style={{ width: '100%', marginBottom: 20 }}>
+            <Input
+              placeholder="Add task"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onPressEnter={handlePressEnter}
+              size="large"
             />
-            
-            <span style={{ margin: '0 10px' }}>{todo.text}</span>
-            
-            {/* DELETE - Button to remove task */}
             <Button 
-            onClick={() => handleDeleteTodo(todo.id)}
-             icon={<DeleteOutlined />}
-             style={
-              {background:'red'}
-             }
-             >
+              type="primary" 
+              onClick={handleAddTask} 
+              icon={<PlusOutlined />}
+              size="large"
+            >
+              Add
             </Button>
-          </li>
-        ))}
-      </ul>
-      
-      {todos.length === 0 && <p>No Task</p>}
-    </div>
+          </Space.Compact>
+
+          {/* READ: List component */}
+          <List
+            header={<div>**Total Tasks: {todos.length}**</div>}
+            bordered
+            dataSource={todos}
+            renderItem={renderItem}
+          />
+        </Card>
+      </Col>
+    </Row>
   );
 }
 
-
-export default App;
+export default AntdTodoApp;
